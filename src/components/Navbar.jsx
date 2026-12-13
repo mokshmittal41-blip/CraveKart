@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
+import { useCartContext } from '../context/CartContext';
+import { useAppContext } from '../context/AppContext';
 
-export default function Navbar({ totalItems, user, onLogout, theme, onToggleTheme, onOpenSurprise }) {
+export default function Navbar() {
+  const { totalItems } = useCartContext();
+  const { user, logout, theme, toggleTheme, openSurprise } = useAppContext();
+
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -14,16 +19,14 @@ export default function Navbar({ totalItems, user, onLogout, theme, onToggleThem
   };
 
   const handleLogoutClick = () => {
-    onLogout();
+    logout();
     closeMobileMenu();
     navigate('/');
   };
 
   const handleSurpriseMe = () => {
     closeMobileMenu();
-    if (onOpenSurprise) {
-      onOpenSurprise();
-    }
+    openSurprise();
   };
 
   return (
@@ -38,7 +41,7 @@ export default function Navbar({ totalItems, user, onLogout, theme, onToggleThem
           <button
             type="button"
             className="theme-toggle-btn mobile-theme-btn"
-            onClick={onToggleTheme}
+            onClick={toggleTheme}
             aria-label="Toggle theme"
           >
             {theme === 'dark' ? '☀️' : '🌙'}
@@ -59,9 +62,9 @@ export default function Navbar({ totalItems, user, onLogout, theme, onToggleThem
         <nav className={`main-nav ${isMobileMenuOpen ? 'nav-open' : ''}`} aria-label="Main Navigation">
           <ul className="nav-list">
             <li className="nav-item">
-              <NavLink 
-                to="/" 
-                className={({ isActive }) => `nav-link ${isActive ? 'active-link' : ''}`} 
+              <NavLink
+                to="/"
+                className={({ isActive }) => `nav-link ${isActive ? 'active-link' : ''}`}
                 onClick={closeMobileMenu}
                 end
               >
@@ -69,27 +72,27 @@ export default function Navbar({ totalItems, user, onLogout, theme, onToggleThem
               </NavLink>
             </li>
             <li className="nav-item">
-              <NavLink 
-                to="/menu" 
-                className={({ isActive }) => `nav-link ${isActive ? 'active-link' : ''}`} 
+              <NavLink
+                to="/menu"
+                className={({ isActive }) => `nav-link ${isActive ? 'active-link' : ''}`}
                 onClick={closeMobileMenu}
               >
                 Menu
               </NavLink>
             </li>
             <li className="nav-item">
-              <NavLink 
-                to="/about" 
-                className={({ isActive }) => `nav-link ${isActive ? 'active-link' : ''}`} 
+              <NavLink
+                to="/about"
+                className={({ isActive }) => `nav-link ${isActive ? 'active-link' : ''}`}
                 onClick={closeMobileMenu}
               >
                 About
               </NavLink>
             </li>
             <li className="nav-item">
-              <NavLink 
-                to="/contact" 
-                className={({ isActive }) => `nav-link ${isActive ? 'active-link' : ''}`} 
+              <NavLink
+                to="/contact"
+                className={({ isActive }) => `nav-link ${isActive ? 'active-link' : ''}`}
                 onClick={closeMobileMenu}
               >
                 Contact
@@ -97,9 +100,21 @@ export default function Navbar({ totalItems, user, onLogout, theme, onToggleThem
             </li>
             {user && (
               <li className="nav-item">
-                <NavLink 
-                  to="/orders" 
-                  className={({ isActive }) => `nav-link ${isActive ? 'active-link' : ''}`} 
+                <NavLink
+                  to="/account"
+                  end
+                  className={({ isActive }) => `nav-link ${isActive ? 'active-link' : ''}`}
+                  onClick={closeMobileMenu}
+                >
+                  My Account
+                </NavLink>
+              </li>
+            )}
+            {user && (
+              <li className="nav-item">
+                <NavLink
+                  to="/account/orders"
+                  className={({ isActive }) => `nav-link ${isActive ? 'active-link' : ''}`}
                   onClick={closeMobileMenu}
                 >
                   My Orders
@@ -120,16 +135,16 @@ export default function Navbar({ totalItems, user, onLogout, theme, onToggleThem
             <button
               type="button"
               className="theme-toggle-btn desktop-theme-btn"
-              onClick={onToggleTheme}
+              onClick={toggleTheme}
               aria-label="Toggle theme"
             >
               {theme === 'dark' ? '☀️' : '🌙'}
             </button>
 
-            <Link 
-              to="/cart" 
-              className="cart-btn" 
-              onClick={closeMobileMenu} 
+            <Link
+              to="/cart"
+              className="cart-btn"
+              onClick={closeMobileMenu}
               aria-label={`Shopping cart with ${totalItems} items`}
             >
               <span className="cart-icon" aria-hidden="true">🛒</span>
@@ -143,21 +158,21 @@ export default function Navbar({ totalItems, user, onLogout, theme, onToggleThem
 
             {user ? (
               <div className="user-profile-menu">
-                <span className="user-greeting" title={user.email}>
+                <Link to="/account" className="user-greeting" title={user.email} onClick={closeMobileMenu}>
                   👋 Hi, <strong>{user.name.split(' ')[0]}</strong>
-                </span>
-                <button 
-                  type="button" 
-                  className="btn btn-outline-sm logout-btn" 
+                </Link>
+                <button
+                  type="button"
+                  className="btn btn-outline-sm logout-btn"
                   onClick={handleLogoutClick}
                 >
                   Sign Out
                 </button>
               </div>
             ) : (
-              <Link 
-                to="/login" 
-                className="btn btn-primary-sm" 
+              <Link
+                to="/login"
+                className="btn btn-primary-sm"
                 onClick={closeMobileMenu}
               >
                 Sign In

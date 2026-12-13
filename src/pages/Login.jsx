@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useAppContext } from '../context/AppContext';
 
-export default function Login({ onLogin, onShowToast }) {
+export default function Login() {
+  const { login, showToast } = useAppContext();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -49,7 +51,7 @@ export default function Login({ onLogin, onShowToast }) {
 
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors);
-      if (onShowToast) onShowToast('Please fix the errors in the form.', 'error');
+      showToast('Please fix the errors in the form.', 'error');
       return;
     }
 
@@ -64,9 +66,9 @@ export default function Login({ onLogin, onShowToast }) {
         joinedAt: new Date().toISOString(),
       };
 
-      onLogin(simulatedUser);
+      login(simulatedUser);
       setIsSubmitting(false);
-      if (onShowToast) onShowToast(`Welcome back, ${simulatedUser.name}! 🎉`, 'success');
+      showToast(`Welcome back, ${simulatedUser.name}! 🎉`, 'success');
       navigate(redirectPath, { replace: true });
     }, 600);
   };

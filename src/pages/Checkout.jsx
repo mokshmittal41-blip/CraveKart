@@ -1,24 +1,22 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useCartContext } from '../context/CartContext';
+import { useAppContext } from '../context/AppContext';
 
-export default function Checkout({
-  cart,
-  subtotal,
-  deliveryFee,
-  tax,
-  grandTotal,
-  user,
-  onPlaceOrder,
-  onClearCart,
-  onShowToast,
-}) {
+export default function Checkout() {
+  const { cart, subtotal, deliveryFee, tax, grandTotal, clearCart } = useCartContext();
+  const { user, savedAddress, placeOrder, showToast } = useAppContext();
+
   const [formData, setFormData] = useState({
     name: user?.name || '',
     phone: user?.phone || '',
-    address: '',
-    city: 'Mumbai',
-    pincode: '',
+    address: savedAddress?.street || '',
+    city: savedAddress?.city || 'Mumbai',
+    state: savedAddress?.state || 'Maharashtra',
+    pincode: savedAddress?.pincode || '',
   });
+
+  const [pincodeStatus, setPincodeStatus] = useState({ status: 'idle', message: '' });
 
   const [paymentMethod, setPaymentMethod] = useState('Cash on Delivery');
   const [couponCode, setCouponCode] = useState('');
@@ -29,6 +27,58 @@ export default function Checkout({
 
   const finalTotal = Math.max(0, grandTotal - appliedDiscount);
 
+  useEffect(() => {
+    const trimmedPin = formData.pincode.trim();
+    if (!/^\d{6}$/.test(trimmedPin)) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    async function checkPincode() {
+      try {
+        const response = await fetch(`https://api.postalpincode.in/pincode/${trimmedPin}`, {
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error('Pincode service is currently unreachable.');
+        }
+
+        const data = await response.json();
+        const result = Array.isArray(data) ? data[0] : null;
+
+        if (result?.Status === 'Success' && result.PostOffice?.length > 0) {
+          const { Name, District, State } = result.PostOffice[0];
+          setFormData((prev) => ({
+            ...prev,
+            city: District || prev.city,
+            state: State || prev.state,
+          }));
+          setPincodeStatus({
+            status: 'success',
+            message: `Delivery available in ${Name}, ${District}, ${State}`,
+          });
+        } else {
+          setPincodeStatus({
+            status: 'error',
+            message: `Invalid pincode (${trimmedPin}). No delivery location found.`,
+          });
+        }
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+        setPincodeStatus({
+          status: 'error',
+          message: 'Could not verify pincode right now. You can enter City and State manually.',
+        });
+      }
+    }
+
+    checkPincode();
+
+    return () => controller.abort();
+  }, [formData.pincode]);
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
@@ -36,6 +86,20 @@ export default function Checkout({
       [name]: value,
     }));
     setErrorMessage('');
+
+    if (name === 'pincode') {
+      const trimmedPin = value.trim();
+      if (trimmedPin.length < 6) {
+        setPincodeStatus({ status: 'idle', message: '' });
+      } else if (!/^\d{6}$/.test(trimmedPin)) {
+        setPincodeStatus({
+          status: 'error',
+          message: 'Please enter a valid 6-digit numeric pincode.',
+        });
+      } else {
+        setPincodeStatus({ status: 'loading', message: 'Checking delivery availability...' });
+      }
+    }
   };
 
   const handleApplyCoupon = (e) => {
@@ -56,9 +120,7 @@ export default function Checkout({
 
       setAppliedDiscount(50);
       setCouponStatus({ message: 'Coupon applied! Flat ₹50 OFF saved.', isSuccess: true });
-      if (onShowToast) {
-        onShowToast('Coupon applied! Saved ₹50', 'success');
-      }
+      showToast('Coupon applied! Saved ₹50', 'success');
     } else {
       setCouponStatus({ message: 'Invalid coupon code. Try CRAVE50', isSuccess: false });
       setAppliedDiscount(0);
@@ -74,7 +136,14 @@ export default function Checkout({
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!formData.name.trim() || !formData.phone.trim() || !formData.address.trim() || !formData.city.trim() || !formData.pincode.trim()) {
+    if (
+      !formData.name.trim() ||
+      !formData.phone.trim() ||
+      !formData.address.trim() ||
+      !formData.city.trim() ||
+      !formData.state.trim() ||
+      !formData.pincode.trim()
+    ) {
       setErrorMessage('Please fill in all the required delivery fields.');
       return;
     }
@@ -84,7 +153,7 @@ export default function Checkout({
       return;
     }
 
-    if (formData.pincode.trim().length !== 6) {
+    if (!/^\d{6}$/.test(formData.pincode.trim())) {
       setErrorMessage('Please enter a valid 6-digit pincode.');
       return;
     }
@@ -94,7 +163,7 @@ export default function Checkout({
       placedAt: new Date().toLocaleDateString('en-IN') + ' ' + new Date().toLocaleTimeString('en-IN'),
       customerName: formData.name,
       phone: formData.phone,
-      address: `${formData.address}, ${formData.city} - ${formData.pincode}`,
+      address: `${formData.address}, ${formData.city}, ${formData.state} - ${formData.pincode}`,
       paymentMethod: paymentMethod,
       items: cart ? [...cart] : [],
       subtotal: subtotal,
@@ -103,17 +172,9 @@ export default function Checkout({
       status: 'Order Confirmed',
     };
 
-    if (onPlaceOrder) {
-      onPlaceOrder(newOrder);
-    }
-
-    if (onClearCart) {
-      onClearCart();
-    }
-
-    if (onShowToast) {
-      onShowToast('Order placed successfully! 🎉', 'success');
-    }
+    placeOrder(newOrder);
+    clearCart();
+    showToast('Order placed successfully! 🎉', 'success');
 
     setPlacedOrder(newOrder);
   };
@@ -159,7 +220,7 @@ export default function Checkout({
             </div>
 
             <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-              <Link to="/orders" className="btn btn-primary">
+              <Link to="/account/orders" className="btn btn-primary">
                 View My Orders
               </Link>
               <Link to="/" className="btn btn-secondary">
@@ -249,6 +310,36 @@ export default function Checkout({
                 />
               </div>
 
+              <div className="form-group">
+                <label className="form-label" htmlFor="pincode">Pincode *</label>
+                <input
+                  id="pincode"
+                  name="pincode"
+                  type="text"
+                  maxLength={6}
+                  className="form-input"
+                  value={formData.pincode}
+                  onChange={handleChange}
+                  placeholder="Enter 6-digit pincode (e.g. 400001)"
+                />
+                {pincodeStatus.status === 'loading' && (
+                  <div className="pincode-status-note loading" role="status" aria-live="polite">
+                    <span className="loading-spinner loading-spinner-sm" aria-hidden="true"></span>
+                    <span>{pincodeStatus.message}</span>
+                  </div>
+                )}
+                {pincodeStatus.status === 'success' && (
+                  <div className="pincode-status-note success" role="status">
+                    ✓ {pincodeStatus.message}
+                  </div>
+                )}
+                {pincodeStatus.status === 'error' && (
+                  <div className="pincode-status-note error" role="alert">
+                    ⚠️ {pincodeStatus.message}
+                  </div>
+                )}
+              </div>
+
               <div className="form-grid-2">
                 <div className="form-group">
                   <label className="form-label" htmlFor="city">City *</label>
@@ -264,15 +355,15 @@ export default function Checkout({
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label" htmlFor="pincode">Pincode *</label>
+                  <label className="form-label" htmlFor="state">State *</label>
                   <input
-                    id="pincode"
-                    name="pincode"
+                    id="state"
+                    name="state"
                     type="text"
                     className="form-input"
-                    value={formData.pincode}
+                    value={formData.state}
                     onChange={handleChange}
-                    placeholder="6-digit pincode"
+                    placeholder="State"
                   />
                 </div>
               </div>

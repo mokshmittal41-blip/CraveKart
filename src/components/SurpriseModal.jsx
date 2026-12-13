@@ -1,25 +1,31 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAppContext } from '../context/AppContext';
+import { useCartContext } from '../context/CartContext';
 import menuData from '../data/menu.json';
 
-export default function SurpriseModal({ isOpen, onClose, onAddToCart }) {
+function pickRandomDishes(pool, count) {
+  const copy = [...pool];
+  const selected = [];
+
+  while (copy.length > 0 && selected.length < count) {
+    const randomIndex = Math.floor(Math.random() * copy.length);
+    selected.push(copy[randomIndex]);
+    copy.splice(randomIndex, 1);
+  }
+
+  return selected;
+}
+
+export default function SurpriseModal() {
+  const { isSurpriseOpen, closeSurprise } = useAppContext();
+  const { addToCart } = useCartContext();
+
   const [preference, setPreference] = useState(null);
   const [dishes, setDishes] = useState([]);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    if (!isOpen) {
-      setPreference(null);
-      setDishes([]);
-    }
-  }, [isOpen]);
-
-  if (!isOpen) return null;
-
-  const handlePickPreference = (type) => {
-    setPreference(type);
-    generateOptions(type);
-  };
+  if (!isSurpriseOpen) return null;
 
   const generateOptions = (type) => {
     let pool = menuData;
@@ -28,22 +34,32 @@ export default function SurpriseModal({ isOpen, onClose, onAddToCart }) {
     } else if (type === 'non-veg') {
       pool = menuData.filter((item) => !item.isVeg);
     }
-    const shuffled = [...pool].sort(() => 0.5 - Math.random()).slice(0, 3);
-    setDishes(shuffled);
+    setDishes(pickRandomDishes(pool, 3));
+  };
+
+  const handlePickPreference = (type) => {
+    setPreference(type);
+    generateOptions(type);
+  };
+
+  const handleCloseModal = () => {
+    setPreference(null);
+    setDishes([]);
+    closeSurprise();
   };
 
   const handleSelectDish = (dishId) => {
-    onClose();
+    handleCloseModal();
     navigate(`/menu/${dishId}`);
   };
 
   return (
-    <div className="surprise-modal-backdrop" onClick={onClose}>
+    <div className="surprise-modal-backdrop" onClick={handleCloseModal}>
       <div className="surprise-modal-dialog" onClick={(e) => e.stopPropagation()}>
         <button
           type="button"
           className="surprise-modal-close"
-          onClick={onClose}
+          onClick={handleCloseModal}
           aria-label="Close"
         >
           ✕
@@ -70,7 +86,7 @@ export default function SurpriseModal({ isOpen, onClose, onAddToCart }) {
             >
               <span className="choice-icon">🌱</span>
               <strong className="choice-title">Pure Veg</strong>
-              <span className="choice-subtitle">Crispy paneer, bowls & pizzas</span>
+              <span className="choice-subtitle">Crispy paneer, bowls &amp; pizzas</span>
             </button>
 
             <button
@@ -80,7 +96,7 @@ export default function SurpriseModal({ isOpen, onClose, onAddToCart }) {
             >
               <span className="choice-icon">🍗</span>
               <strong className="choice-title">Non-Veg</strong>
-              <span className="choice-subtitle">Gourmet burgers & chicken wings</span>
+              <span className="choice-subtitle">Gourmet burgers &amp; chicken wings</span>
             </button>
 
             <button
@@ -99,7 +115,7 @@ export default function SurpriseModal({ isOpen, onClose, onAddToCart }) {
               {dishes.map((dish) => (
                 <div key={dish.id} className="surprise-dish-card">
                   <img src={dish.image} alt={dish.name} className="surprise-dish-img" />
-                  
+
                   <div className="surprise-dish-info">
                     <div className="surprise-dish-title-row">
                       <span className={`diet-badge-sm ${dish.isVeg ? 'veg' : 'non-veg'}`}>
@@ -121,18 +137,16 @@ export default function SurpriseModal({ isOpen, onClose, onAddToCart }) {
                     >
                       View Dish
                     </button>
-                    {onAddToCart && (
-                      <button
-                        type="button"
-                        className="btn btn-outline-sm"
-                        onClick={() => {
-                          onAddToCart(dish, 1);
-                          onClose();
-                        }}
-                      >
-                        + Cart
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className="btn btn-outline-sm"
+                      onClick={() => {
+                        addToCart(dish, 1);
+                        handleCloseModal();
+                      }}
+                    >
+                      + Cart
+                    </button>
                   </div>
                 </div>
               ))}

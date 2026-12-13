@@ -1,26 +1,19 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import React, { useState, useMemo, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useAppContext } from '../context/AppContext';
 import DishCard from '../components/DishCard';
 import menuData from '../data/menu.json';
 
-export default function Menu({ onAddToCart, onOpenSurprise }) {
-  const navigate = useNavigate();
+export default function Menu() {
+  const { openSurprise } = useAppContext();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialCategory = searchParams.get('category') || 'All';
+  const selectedCategory = searchParams.get('category') || 'All';
 
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [searchTerm, setSearchTerm] = useState('');
   const [vegOnly, setVegOnly] = useState(false);
   const [sortBy, setSortBy] = useState('default');
 
   const searchInputRef = useRef(null);
-
-  useEffect(() => {
-    const categoryParam = searchParams.get('category');
-    if (categoryParam) {
-      setSelectedCategory(categoryParam);
-    }
-  }, [searchParams]);
 
   const categories = [
     'All',
@@ -39,7 +32,6 @@ export default function Menu({ onAddToCart, onOpenSurprise }) {
   };
 
   const handleResetFilters = () => {
-    setSelectedCategory('All');
     setSearchTerm('');
     setVegOnly(false);
     setSortBy('default');
@@ -49,13 +41,11 @@ export default function Menu({ onAddToCart, onOpenSurprise }) {
     }
   };
 
-  const handleCategorySelect = (cat) => {
-    setSelectedCategory(cat);
-    if (cat === 'All') {
-      searchParams.delete('category');
-      setSearchParams(searchParams);
+  const handleCategorySelect = (category) => {
+    if (category === 'All') {
+      setSearchParams({});
     } else {
-      setSearchParams({ category: cat });
+      setSearchParams({ category });
     }
   };
 
@@ -68,12 +58,20 @@ export default function Menu({ onAddToCart, onOpenSurprise }) {
 
     if (searchTerm.trim() !== '') {
       const lowerQuery = searchTerm.toLowerCase();
-      result = result.filter(
-        (dish) =>
-          dish.name.toLowerCase().includes(lowerQuery) ||
-          dish.description.toLowerCase().includes(lowerQuery) ||
-          dish.ingredients.some((ing) => ing.toLowerCase().includes(lowerQuery))
-      );
+      result = result.filter((dish) => {
+        const matchesName = dish.name.toLowerCase().includes(lowerQuery);
+        const matchesDescription = dish.description.toLowerCase().includes(lowerQuery);
+
+        let matchesIngredient = false;
+        for (const ingredient of dish.ingredients) {
+          if (ingredient.toLowerCase().includes(lowerQuery)) {
+            matchesIngredient = true;
+            break;
+          }
+        }
+
+        return matchesName || matchesDescription || matchesIngredient;
+      });
     }
 
     if (vegOnly) {
@@ -95,7 +93,7 @@ export default function Menu({ onAddToCart, onOpenSurprise }) {
     <main className="menu-page">
       <section className="menu-hero-section">
         <div className="section-container text-center">
-          <span className="section-tag">Explore & Order</span>
+          <span className="section-tag">Explore &amp; Order</span>
           <h1 className="page-title">Our Gourmet Menu</h1>
           <p className="page-subtitle">
             Freshly prepared dishes crafted to perfection. Filter by category, dietary preferences, or search your favorite ingredients.
@@ -157,16 +155,16 @@ export default function Menu({ onAddToCart, onOpenSurprise }) {
                 </select>
               </div>
 
-              <button 
-                type="button" 
+              <button
+                type="button"
                 className="btn-surprise-menu"
-                onClick={onOpenSurprise}
+                onClick={openSurprise}
               >
                 🎲 Surprise Me
               </button>
 
-              <button 
-                type="button" 
+              <button
+                type="button"
                 className="btn btn-outline-sm btn-focus-search"
                 onClick={handleFocusSearch}
                 title="Focus search bar"
@@ -196,9 +194,9 @@ export default function Menu({ onAddToCart, onOpenSurprise }) {
               Showing <strong>{filteredDishes.length}</strong> {filteredDishes.length === 1 ? 'dish' : 'dishes'}
               {selectedCategory !== 'All' && <span> in <em>{selectedCategory}</em></span>}
               {vegOnly && <span> (Vegetarian)</span>}
-              {searchTerm && <span> matching "<strong>{searchTerm}</strong>"</span>}
+              {searchTerm && <span> matching &ldquo;<strong>{searchTerm}</strong>&rdquo;</span>}
             </p>
-            
+
             {(selectedCategory !== 'All' || searchTerm || vegOnly || sortBy !== 'default') && (
               <button
                 type="button"
@@ -213,11 +211,7 @@ export default function Menu({ onAddToCart, onOpenSurprise }) {
           {filteredDishes.length > 0 ? (
             <div className="dishes-grid">
               {filteredDishes.map((dish) => (
-                <DishCard 
-                  key={dish.id} 
-                  dish={dish} 
-                  onAddToCart={onAddToCart} 
-                />
+                <DishCard key={dish.id} dish={dish} />
               ))}
             </div>
           ) : (
@@ -225,7 +219,7 @@ export default function Menu({ onAddToCart, onOpenSurprise }) {
               <div className="empty-results-icon">🍽️</div>
               <h3 className="empty-results-title">No matching dishes found</h3>
               <p className="empty-results-text">
-                We couldn't find any dishes matching your current filter criteria. Try adjusting your search keyword or resetting filters.
+                We couldn&apos;t find any dishes matching your current filter criteria. Try adjusting your search keyword or resetting filters.
               </p>
               <button
                 type="button"

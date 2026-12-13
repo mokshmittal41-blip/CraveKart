@@ -1,20 +1,20 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useCartContext } from '../context/CartContext';
 import CartItem from '../components/CartItem';
+import ActionButton from '../components/ActionButton';
 
-export default function Cart({
-  cart,
-  totalItems,
-  subtotal,
-  deliveryFee,
-  tax,
-  grandTotal,
-  amountNeededForFreeDelivery,
-  onUpdateQuantity,
-  onRemoveItem,
-  onClearCart,
-  onShowToast,
-}) {
+export default function Cart() {
+  const {
+    cart,
+    totalItems,
+    subtotal,
+    deliveryFee,
+    tax,
+    grandTotal,
+    amountNeededForFreeDelivery,
+    clearCart,
+  } = useCartContext();
   if (!cart || cart.length === 0) {
     return (
       <main className="cart-page-empty">
@@ -63,23 +63,19 @@ export default function Cart({
             <div className="cart-items-container">
               <div className="cart-items-header">
                 <h2>Cart Items ({totalItems})</h2>
-                <button
+                <ActionButton
                   type="button"
+                  variant="outline-sm"
                   className="btn-clear-cart"
-                  onClick={onClearCart}
+                  onClick={clearCart}
                 >
                   Clear Cart 🗑️
-                </button>
+                </ActionButton>
               </div>
 
               <div className="cart-items-list">
                 {cart.map((item) => (
-                  <CartItem
-                    key={item.id}
-                    item={item}
-                    onUpdateQuantity={onUpdateQuantity}
-                    onRemoveItem={onRemoveItem}
-                  />
+                  <CartItem key={item.id} item={item} />
                 ))}
               </div>
 

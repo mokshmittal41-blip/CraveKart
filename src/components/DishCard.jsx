@@ -1,33 +1,33 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useCartContext } from '../context/CartContext';
 
-export default function DishCard({ dish, onAddToCart }) {
+function DishCard({ dish }) {
+  const { addToCart } = useCartContext();
   const [isAdded, setIsAdded] = useState(false);
 
   const handleAddClick = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    
-    if (onAddToCart) {
-      onAddToCart(dish, 1);
-      setIsAdded(true);
-      setTimeout(() => setIsAdded(false), 1200);
-    }
+
+    addToCart(dish, 1);
+    setIsAdded(true);
+    setTimeout(() => setIsAdded(false), 1200);
   };
 
   return (
     <article className="dish-card" id={`dish-${dish.id}`}>
       <div className="dish-card-image-wrapper">
         <Link to={`/menu/${dish.id}`} aria-label={`View details of ${dish.name}`}>
-          <img 
-            src={dish.image} 
-            alt={dish.name} 
+          <img
+            src={dish.image}
+            alt={dish.name}
             className="dish-card-image"
             loading="lazy"
           />
         </Link>
-        
-        <div 
+
+        <div
           className={`diet-badge ${dish.isVeg ? 'veg' : 'non-veg'}`}
           title={dish.isVeg ? 'Vegetarian' : 'Non-Vegetarian'}
         >
@@ -72,3 +72,5 @@ export default function DishCard({ dish, onAddToCart }) {
     </article>
   );
 }
+
+export default React.memo(DishCard);

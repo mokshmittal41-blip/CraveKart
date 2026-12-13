@@ -1,7 +1,9 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
+import { useAppContext } from '../context/AppContext';
 
-export default function ProtectedRoute({ user, children }) {
+export default function ProtectedRoute({ children }) {
+  const { user } = useAppContext();
   const location = useLocation();
 
   if (!user) {

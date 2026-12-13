@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAppContext } from '../context/AppContext';
 
-export default function Signup({ onLogin, onShowToast }) {
+export default function Signup() {
+  const { login, showToast } = useAppContext();
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
@@ -68,7 +70,7 @@ export default function Signup({ onLogin, onShowToast }) {
 
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors);
-      if (onShowToast) onShowToast('Please fill out all required fields correctly.', 'error');
+      showToast('Please fill out all required fields correctly.', 'error');
       return;
     }
 
@@ -84,9 +86,9 @@ export default function Signup({ onLogin, onShowToast }) {
         joinedAt: new Date().toISOString(),
       };
 
-      onLogin(newUser);
+      login(newUser);
       setIsSubmitting(false);
-      if (onShowToast) onShowToast(`Welcome to CraveKart, ${newUser.name}! 🚀`, 'success');
+      showToast(`Welcome to CraveKart, ${newUser.name}! 🚀`, 'success');
       navigate('/menu', { replace: true });
     }, 600);
   };

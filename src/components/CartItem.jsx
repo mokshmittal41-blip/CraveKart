@@ -1,7 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useCartContext } from '../context/CartContext';
 
-export default function CartItem({ item, onUpdateQuantity, onRemoveItem }) {
+function CartItem({ item }) {
+  const { updateQuantity, removeFromCart } = useCartContext();
   const lineTotal = item.price * item.quantity;
 
   return (
@@ -14,7 +16,7 @@ export default function CartItem({ item, onUpdateQuantity, onRemoveItem }) {
 
       <div className="cart-item-info">
         <div className="cart-item-title-row">
-          <span 
+          <span
             className={`diet-badge-sm ${item.isVeg ? 'veg' : 'non-veg'}`}
             title={item.isVeg ? 'Vegetarian' : 'Non-Vegetarian'}
           >
@@ -32,7 +34,7 @@ export default function CartItem({ item, onUpdateQuantity, onRemoveItem }) {
           <button
             type="button"
             className="stepper-btn btn-decrease"
-            onClick={() => onUpdateQuantity(item.id, -1)}
+            onClick={() => updateQuantity(item.id, -1)}
             aria-label={`Decrease quantity of ${item.name}`}
             disabled={item.quantity <= 1}
           >
@@ -42,7 +44,7 @@ export default function CartItem({ item, onUpdateQuantity, onRemoveItem }) {
           <button
             type="button"
             className="stepper-btn btn-increase"
-            onClick={() => onUpdateQuantity(item.id, 1)}
+            onClick={() => updateQuantity(item.id, 1)}
             aria-label={`Increase quantity of ${item.name}`}
           >
             +
@@ -58,7 +60,7 @@ export default function CartItem({ item, onUpdateQuantity, onRemoveItem }) {
         <button
           type="button"
           className="btn-remove-item"
-          onClick={() => onRemoveItem(item.id)}
+          onClick={() => removeFromCart(item.id)}
           aria-label={`Remove ${item.name} from cart`}
           title="Remove item"
         >
@@ -68,3 +70,5 @@ export default function CartItem({ item, onUpdateQuantity, onRemoveItem }) {
     </div>
   );
 }
+
+export default React.memo(CartItem);

@@ -6,38 +6,53 @@ export function useCart() {
 
   const addToCart = useCallback((dish, quantity = 1) => {
     setCart((prevCart) => {
-      const existingItemIndex = prevCart.findIndex((item) => item.id === dish.id);
+      const updatedCart = [...prevCart];
+      let foundIndex = -1;
 
-      if (existingItemIndex > -1) {
-        const updatedCart = [...prevCart];
-        const existingItem = updatedCart[existingItemIndex];
-        updatedCart[existingItemIndex] = {
+      for (let i = 0; i < updatedCart.length; i++) {
+        if (updatedCart[i].id === dish.id) {
+          foundIndex = i;
+          break;
+        }
+      }
+
+      if (foundIndex !== -1) {
+        const existingItem = updatedCart[foundIndex];
+        updatedCart[foundIndex] = {
           ...existingItem,
           quantity: existingItem.quantity + quantity,
         };
-        return updatedCart;
       } else {
-        return [...prevCart, { ...dish, quantity }];
+        updatedCart.push({ ...dish, quantity });
       }
+
+      return updatedCart;
     });
   }, [setCart]);
 
   const updateQuantity = useCallback((dishId, delta) => {
     setCart((prevCart) => {
-      return prevCart
-        .map((item) => {
-          if (item.id === dishId) {
-            const newQty = item.quantity + delta;
-            return newQty > 0 ? { ...item, quantity: newQty } : null;
+      const updatedCart = [];
+
+      for (const item of prevCart) {
+        if (item.id === dishId) {
+          const newQuantity = item.quantity + delta;
+          if (newQuantity > 0) {
+            updatedCart.push({ ...item, quantity: newQuantity });
           }
-          return item;
-        })
-        .filter(Boolean);
+        } else {
+          updatedCart.push(item);
+        }
+      }
+
+      return updatedCart;
     });
   }, [setCart]);
 
   const removeFromCart = useCallback((dishId) => {
-    setCart((prevCart) => prevCart.filter((item) => item.id !== dishId));
+    setCart((prevCart) => {
+      return prevCart.filter((item) => item.id !== dishId);
+    });
   }, [setCart]);
 
   const clearCart = useCallback(() => {
@@ -45,11 +60,26 @@ export function useCart() {
   }, [setCart]);
 
   const cartSummary = useMemo(() => {
-    const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
-    const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    const deliveryFee = subtotal === 0 ? 0 : subtotal >= 500 ? 0 : 40;
+    let totalItems = 0;
+    let subtotal = 0;
+
+    for (const item of cart) {
+      totalItems += item.quantity;
+      subtotal += item.price * item.quantity;
+    }
+
+    let deliveryFee = 0;
+    if (subtotal > 0 && subtotal < 500) {
+      deliveryFee = 40;
+    }
+
     const tax = Math.round(subtotal * 0.05);
     const grandTotal = subtotal + tax + deliveryFee;
+
+    let amountNeededForFreeDelivery = 0;
+    if (subtotal > 0 && subtotal < 500) {
+      amountNeededForFreeDelivery = 500 - subtotal;
+    }
 
     return {
       totalItems,
@@ -58,7 +88,7 @@ export function useCart() {
       tax,
       grandTotal,
       freeDeliveryThreshold: 500,
-      amountNeededForFreeDelivery: subtotal < 500 && subtotal > 0 ? 500 - subtotal : 0,
+      amountNeededForFreeDelivery,
     };
   }, [cart]);
 

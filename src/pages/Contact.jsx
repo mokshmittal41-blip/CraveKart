@@ -1,6 +1,8 @@
 import React, { useState, useRef } from 'react';
+import { useAppContext } from '../context/AppContext';
 
-export default function Contact({ onShowToast }) {
+export default function Contact() {
+  const { showToast } = useAppContext();
   const nameInputRef = useRef(null);
 
   const [formData, setFormData] = useState({
@@ -44,7 +46,7 @@ export default function Contact({ onShowToast }) {
 
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors);
-      if (onShowToast) onShowToast('Please complete all required fields.', 'error');
+      showToast('Please complete all required fields.', 'error');
       if (nameInputRef.current && errors.name) {
         nameInputRef.current.focus();
       }
@@ -52,9 +54,7 @@ export default function Contact({ onShowToast }) {
     }
 
     setIsSent(true);
-    if (onShowToast) {
-      onShowToast('Thank you! Your message has been sent to our culinary support team.', 'success');
-    }
+    showToast('Thank you! Your message has been sent to our culinary support team.', 'success');
 
     setFormData({
       name: '',

@@ -1,9 +1,11 @@
 import React, { useState, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { useCartContext } from '../context/CartContext';
 import DishCard from '../components/DishCard';
 import menuData from '../data/menu.json';
 
-export default function DishDetail({ onAddToCart }) {
+export default function DishDetail() {
+  const { addToCart } = useCartContext();
   const { dishId } = useParams();
   const [quantity, setQuantity] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
@@ -12,12 +14,10 @@ export default function DishDetail({ onAddToCart }) {
 
   const handleAddToCart = useCallback(() => {
     if (!dish) return;
-    if (onAddToCart) {
-      onAddToCart(dish, quantity);
-      setIsAdded(true);
-      setTimeout(() => setIsAdded(false), 1500);
-    }
-  }, [dish, quantity, onAddToCart]);
+    addToCart(dish, quantity);
+    setIsAdded(true);
+    setTimeout(() => setIsAdded(false), 1500);
+  }, [dish, quantity, addToCart]);
 
   if (!dish) {
     return (
@@ -171,11 +171,7 @@ export default function DishDetail({ onAddToCart }) {
             <h2 className="section-title">You Might Also Crave</h2>
             <div className="dishes-grid">
               {relatedDishes.map((item) => (
-                <DishCard 
-                  key={item.id} 
-                  dish={item} 
-                  onAddToCart={onAddToCart} 
-                />
+                <DishCard key={item.id} dish={item} />
               ))}
             </div>
           </div>
